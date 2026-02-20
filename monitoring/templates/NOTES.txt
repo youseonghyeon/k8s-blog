@@ -1,0 +1,42 @@
+모니터링 스택 배포 완료!
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Grafana 접속
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  kubectl port-forward svc/monitoring-grafana 3000:80 -n {{ .Release.Namespace }}
+  접속: http://localhost:3000  (admin / admin)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Prometheus 접속
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  kubectl port-forward svc/monitoring-kube-prometheus-stack-prometheus 9090 -n {{ .Release.Namespace }}
+  접속: http://localhost:9090
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+로드된 대시보드 (ELK 폴더)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  - Elasticsearch Exporter Overview  (ID 14191)
+  - Kafka Exporter Overview          (ID 7589)
+  - Kubernetes / Views / Pods        (ID 15760)
+  - Node Exporter Full               (ID 1860)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+주요 Alert (elk-bottleneck-alerts)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  경고 (Warning):
+    - ESHeapUsageWarning      : ES JVM heap > 75%
+    - ESDiskSpaceLow          : 디스크 잔여 < 20%
+    - ESClusterYellow         : 클러스터 Yellow
+    - KafkaConsumerLagWarning : Consumer lag > 1,000
+    - PodMemoryNearLimit      : 메모리 limit 85% 초과
+    - PodCPUThrottling        : CPU throttling > 25%
+
+  심각 (Critical):
+    - ESHeapUsageCritical     : ES JVM heap > 90% (OOM 임박)
+    - ESDiskSpaceCritical     : 디스크 잔여 < 5%
+    - ESClusterRed            : 클러스터 Red (서비스 중단)
+    - KafkaConsumerLagCritical: Consumer lag > 10,000

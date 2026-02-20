@@ -1,0 +1,11 @@
+apiVersion: v2
+name: monitoring
+description: Prometheus + Grafana 모니터링 스택 (ELK 병목/다운 탐지용)
+type: application
+version: 0.1.0
+appVersion: "1.0.0"
+
+dependencies:
+  - name: kube-prometheus-stack
+    version: ">=65.0.0"
+    repository: "https://prometheus-community.github.io/helm-charts"

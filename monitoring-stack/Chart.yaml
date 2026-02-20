@@ -1,0 +1,16 @@
+apiVersion: v2
+name: monitoring-stack
+description: Prometheus (Thanos Sidecar) + Thanos + Grafana + PostgreSQL 모니터링 스택
+type: application
+version: 0.1.0
+appVersion: "1.0.0"
+
+dependencies:
+  - name: kube-prometheus-stack
+    version: ">=65.0.0"
+    repository: "https://prometheus-community.github.io/helm-charts"
+
+  # bitnami/thanos 대신 stevehipwell/thanos 사용 (bitnami 2025년 9월 유료화)
+  - name: thanos
+    version: ">=1.0.0"
+    repository: "https://stevehipwell.github.io/helm-charts/"

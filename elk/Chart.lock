@@ -1,0 +1,6 @@
+dependencies:
+- name: eck-operator
+  repository: https://helm.elastic.co
+  version: 3.3.0
+digest: sha256:a8ddd869da3b971a95537c9a5c3dee46b5979d056c9d30fd41810a5615705bdc
+generated: "2026-02-19T19:50:06.731028+09:00"

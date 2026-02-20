@@ -1,0 +1,42 @@
+apiVersion: elasticsearch.k8s.elastic.co/v1
+kind: Elasticsearch
+metadata:
+  name: {{ include "elk.fullname" . }}-es
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "elk.labels" . | nindent 4 }}
+spec:
+  version: {{ .Values.elasticsearch.version }}
+  nodeSets:
+    - name: default
+      count: {{ .Values.elasticsearch.nodeCount }}
+      config:
+        # mmap 비활성화 (로컬/개발 환경 기준 – 프로덕션은 true 권장)
+        node.store.allow_mmap: false
+        # 이 노드는 master + data + ingest 모두 담당
+        node.roles: ["master", "data", "ingest"]
+      podTemplate:
+        metadata:
+          labels:
+            {{- include "elk.selectorLabels" . | nindent 12 }}
+            app.kubernetes.io/component: elasticsearch
+        spec:
+          containers:
+            - name: elasticsearch
+              resources:
+                {{- toYaml .Values.elasticsearch.resources | nindent 16 }}
+              env:
+                - name: ES_JAVA_OPTS
+                  value: {{ .Values.elasticsearch.javaOpts | quote }}
+      volumeClaimTemplates:
+        - metadata:
+            name: elasticsearch-data
+          spec:
+            accessModes:
+              - ReadWriteOnce
+            {{- if .Values.elasticsearch.storage.storageClassName }}
+            storageClassName: {{ .Values.elasticsearch.storage.storageClassName }}
+            {{- end }}
+            resources:
+              requests:
+                storage: {{ .Values.elasticsearch.storage.size }}

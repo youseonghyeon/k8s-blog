@@ -1,0 +1,79 @@
+nameOverride: ""
+fullnameOverride: ""
+
+# ──────────────────────────────────────────
+# ECK Operator
+# ──────────────────────────────────────────
+eckOperator:
+  enabled: true
+
+# ──────────────────────────────────────────
+# Elasticsearch (3 nodes)
+# ──────────────────────────────────────────
+elasticsearch:
+  version: "8.16.0"
+  nodeCount: 3
+  javaOpts: "-Xms512m -Xmx512m"
+  resources:
+    requests:
+      memory: "1Gi"
+      cpu: "300m"
+    limits:
+      memory: "1.5Gi"
+      cpu: "1000m"
+  storage:
+    size: "10Gi"
+    storageClassName: ""
+
+# ──────────────────────────────────────────
+# Kibana (1 instance)
+# ──────────────────────────────────────────
+kibana:
+  version: "8.16.0"
+  count: 1
+  resources:
+    requests:
+      memory: "512Mi"
+      cpu: "100m"
+    limits:
+      memory: "1Gi"
+      cpu: "500m"
+
+# ──────────────────────────────────────────
+# Logstash (1 instance) – ECK CR
+# Kafka → Logstash → Elasticsearch 파이프라인
+# kafka.bootstrapServers: kafka-release-name 에 맞게 설정
+# ──────────────────────────────────────────
+logstash:
+  version: "8.16.0"
+  count: 1
+  javaOpts: "-Xms1g -Xmx1g"
+  pipeline:
+    topic: "logs"
+    consumerThreads: 3
+    groupId: "logstash"
+    kafkaBootstrapServers: "elk-kafka-kafka-bootstrap:9092"
+  resources:
+    requests:
+      memory: "1.5Gi"
+      cpu: "300m"
+    limits:
+      memory: "2Gi"
+      cpu: "1000m"
+
+# ──────────────────────────────────────────
+# Filebeat (DaemonSet) – ECK Beat CR
+# 컨테이너 로그 수집 → Kafka 전송
+# ──────────────────────────────────────────
+filebeat:
+  version: "8.16.0"
+  pipeline:
+    topic: "logs"
+    kafkaBootstrapServers: "elk-kafka-kafka-bootstrap:9092"   # kafka와 동일하게 맞출 것
+  resources:
+    requests:
+      memory: "128Mi"
+      cpu: "50m"
+    limits:
+      memory: "256Mi"
+      cpu: "100m"

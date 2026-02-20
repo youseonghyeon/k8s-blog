@@ -1,0 +1,96 @@
+{{- $esSecret := printf "%s-es-es-elastic-user" .Values.elkReleaseName }}
+{{- $esHost  := printf "%s-es-es-http.%s.svc.cluster.local:9200" .Values.elkReleaseName .Values.elkNamespace }}
+# ──────────────────────────────────────────
+# Elasticsearch Exporter
+# ECK가 생성한 elastic 계정 Secret을 참조하여 HTTPS로 ES 메트릭 수집
+# ──────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: elasticsearch-exporter
+  namespace: {{ .Values.elkNamespace }}
+  labels:
+    app: elasticsearch-exporter
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: elasticsearch-exporter
+  template:
+    metadata:
+      labels:
+        app: elasticsearch-exporter
+    spec:
+      containers:
+        - name: elasticsearch-exporter
+          image: quay.io/prometheuscommunity/elasticsearch-exporter:v1.8.0
+          args:
+            # $(ES_PASSWORD) 는 Kubernetes env substitution으로 주입됨
+            - --es.uri=https://elastic:$(ES_PASSWORD)@{{ $esHost }}
+            - --es.ssl-skip-verify
+            - --es.all
+            - --es.indices
+            - --es.shards
+            - --web.listen-address=:9114
+          env:
+            - name: ES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $esSecret }}
+                  key: elastic
+          ports:
+            - name: metrics
+              containerPort: 9114
+          resources:
+            requests:
+              memory: "64Mi"
+              cpu: "50m"
+            limits:
+              memory: "128Mi"
+              cpu: "100m"
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: metrics
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: metrics
+            initialDelaySeconds: 5
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: elasticsearch-exporter
+  namespace: {{ .Values.elkNamespace }}
+  labels:
+    app: elasticsearch-exporter
+spec:
+  selector:
+    app: elasticsearch-exporter
+  ports:
+    - name: metrics
+      port: 9114
+      targetPort: metrics
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: elasticsearch-exporter
+  namespace: {{ .Release.Namespace }}
+  labels:
+    release: monitoring          # kube-prometheus-stack이 인식하는 label
+spec:
+  namespaceSelector:
+    matchNames:
+      - {{ .Values.elkNamespace }}
+  selector:
+    matchLabels:
+      app: elasticsearch-exporter
+  endpoints:
+    - port: metrics
+      interval: 30s
+      path: /metrics

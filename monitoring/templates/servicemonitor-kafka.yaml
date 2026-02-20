@@ -1,0 +1,23 @@
+# ──────────────────────────────────────────
+# Kafka Exporter ServiceMonitor
+# elk 차트의 kafka.metrics.kafka.enabled=true 로 생성된
+# kafka-exporter 서비스를 스크랩
+# ──────────────────────────────────────────
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: kafka-exporter
+  namespace: {{ .Release.Namespace }}
+  labels:
+    release: monitoring
+spec:
+  namespaceSelector:
+    matchNames:
+      - {{ .Values.elkNamespace }}
+  selector:
+    matchLabels:
+      app: kafka-exporter
+  endpoints:
+    - port: tcp-prometheus
+      interval: 30s
+      path: /metrics

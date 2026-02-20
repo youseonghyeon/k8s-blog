@@ -1,0 +1,12 @@
+apiVersion: v2
+name: elk
+description: ELK Stack with ECK Operator – Elasticsearch, Kibana, Logstash, Filebeat
+type: application
+version: 0.1.0
+appVersion: "8.16.0"
+
+dependencies:
+  - name: eck-operator
+    version: ">=2.9.0"
+    repository: "https://helm.elastic.co"
+    condition: eckOperator.enabled

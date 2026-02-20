@@ -1,0 +1,9 @@
+dependencies:
+- name: kube-prometheus-stack
+  repository: https://prometheus-community.github.io/helm-charts
+  version: 82.1.1
+- name: thanos
+  repository: https://stevehipwell.github.io/helm-charts/
+  version: 1.22.1
+digest: sha256:3495666f142a4801e9eef04ba93cb96a5df6e0063a6941c47b424528173d1794
+generated: "2026-02-20T20:35:42.35125299+09:00"

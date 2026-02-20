@@ -1,0 +1,85 @@
+# ──────────────────────────────────────────
+# KafkaNodePool – combined controller+broker (KRaft, ZooKeeper 없음)
+# ──────────────────────────────────────────
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaNodePool
+metadata:
+  name: combined
+  namespace: {{ .Release.Namespace }}
+  labels:
+    strimzi.io/cluster: {{ .Values.kafka.name }}
+spec:
+  replicas: {{ .Values.kafka.replicas }}
+  roles:
+    - controller
+    - broker
+  storage:
+    type: jbod
+    volumes:
+      - id: 0
+        type: persistent-claim
+        size: {{ .Values.kafka.storage.size }}
+        {{- if .Values.kafka.storage.storageClassName }}
+        class: {{ .Values.kafka.storage.storageClassName }}
+        {{- end }}
+        deleteClaim: false
+  resources:
+    {{- toYaml .Values.kafka.resources | nindent 4 }}
+---
+# ──────────────────────────────────────────
+# Kafka CR – KRaft 모드
+# ──────────────────────────────────────────
+apiVersion: kafka.strimzi.io/v1beta2
+kind: Kafka
+metadata:
+  name: {{ .Values.kafka.name }}
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    strimzi.io/node-pools: enabled
+    strimzi.io/kraft: enabled
+spec:
+  kafka:
+    version: {{ .Values.kafka.version }}
+    metadataVersion: "4.0-IV3"
+    listeners:
+      - name: plain
+        port: 9092
+        type: internal
+        tls: false
+    config:
+      offsets.topic.replication.factor: {{ .Values.kafka.replicas }}
+      transaction.state.log.replication.factor: {{ .Values.kafka.replicas }}
+      transaction.state.log.min.isr: 2
+      default.replication.factor: {{ .Values.kafka.replicas }}
+      min.insync.replicas: 2
+  entityOperator:
+    topicOperator: {}
+    userOperator: {}
+  {{- if .Values.kafkaExporter.enabled }}
+  kafkaExporter:
+    topicRegex: ".*"
+    groupRegex: ".*"
+    resources:
+      {{- toYaml .Values.kafkaExporter.resources | nindent 6 }}
+  {{- end }}
+{{- if .Values.kafkaExporter.enabled }}
+---
+# ──────────────────────────────────────────
+# kafka-exporter Service (Strimzi가 Service를 생성하지 않는 경우 수동 추가)
+# ──────────────────────────────────────────
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.kafka.name }}-kafka-exporter
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: kafka-exporter
+    strimzi.io/cluster: {{ .Values.kafka.name }}
+spec:
+  selector:
+    strimzi.io/name: {{ .Values.kafka.name }}-kafka-exporter
+  ports:
+    - name: tcp-prometheus
+      port: 9404
+      targetPort: 9404
+{{- end }}

@@ -1,0 +1,98 @@
+{{- $kafkaBootstrap := .Values.logstash.pipeline.kafkaBootstrapServers }}
+apiVersion: logstash.k8s.elastic.co/v1alpha1
+kind: Logstash
+metadata:
+  name: {{ include "elk.fullname" . }}-logstash
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "elk.labels" . | nindent 4 }}
+spec:
+  version: {{ .Values.logstash.version }}
+  count: {{ .Values.logstash.count }}
+
+  elasticsearchRefs:
+    - clusterName: eck
+      name: {{ include "elk.fullname" . }}-es
+
+  config:
+    log.level: info
+    pipeline.workers: 2
+    pipeline.batch.size: 125
+
+  pipelines:
+    - pipeline.id: main
+      config.string: |
+        input {
+          kafka {
+            bootstrap_servers => "{{ $kafkaBootstrap }}"
+            topics            => ["{{ .Values.logstash.pipeline.topic }}"]
+            consumer_threads  => {{ .Values.logstash.pipeline.consumerThreads }}
+            group_id          => "{{ .Values.logstash.pipeline.groupId }}"
+            codec             => plain
+            auto_offset_reset => "earliest"
+          }
+        }
+
+        filter {
+          # 방어적 JSON 파싱: { 로 시작하는 메시지만 JSON 파싱 시도
+          if [message] =~ /^\{/ {
+            json {
+              source => "message"
+              target => "app_log"
+              skip_on_invalid_json => true
+            }
+          }
+
+          # 쿠버네티스 메타데이터 필드 정규화
+          if [kubernetes] {
+            mutate {
+              add_field => {
+                "k8s_namespace" => "%{[kubernetes][namespace]}"
+                "k8s_pod"       => "%{[kubernetes][pod][name]}"
+                "k8s_node"      => "%{[kubernetes][node][name]}"
+              }
+            }
+          }
+
+          # 타임스탬프 동기화: 앱 로그의 실제 발생 시간을 기준으로 설정
+          date {
+            match => ["[app_log][timestamp]", "ISO8601"]
+            target => "@timestamp"
+            tag_on_failure => ["_dateparsefailure"]
+          }
+
+          # Fingerprint: 멱등성 키 생성
+          # 동일한 로그가 재전송되어도 동일한 해시값 → ES에서 upsert로 처리
+          fingerprint {
+            source => ["@timestamp", "k8s_pod", "message"]
+            target => "[@metadata][fingerprint]"
+            method => "SHA1"
+            key    => "{{ .Values.logstash.pipeline.fingerprintKey }}"
+          }
+        }
+
+        output {
+          elasticsearch {
+            hosts                       => ["${ECK_ES_HOSTS}"]
+            user                        => "${ECK_ES_USER}"
+            password                    => "${ECK_ES_PASSWORD}"
+            ssl_certificate_authorities => ["${ECK_ES_SSL_CERTIFICATE_AUTHORITY}"]
+            index                       => "logs-%{k8s_namespace}-%{+YYYY.MM.dd}"
+            action                      => "index"
+            document_id                 => "%{[@metadata][fingerprint]}"
+          }
+        }
+
+  podTemplate:
+    metadata:
+      labels:
+        {{- include "elk.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: logstash
+    spec:
+      containers:
+        - name: logstash
+          env:
+            - name: LS_JAVA_OPTS
+              value: {{ .Values.logstash.javaOpts | quote }}
+          resources:
+            {{- toYaml .Values.logstash.resources | nindent 12 }}

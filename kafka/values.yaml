@@ -1,0 +1,33 @@
+strimziOperator:
+  enabled: true
+
+kafka:
+  name: elk-kafka           # bootstrap: elk-kafka-kafka-bootstrap:9092
+  version: "4.0.0"
+  replicas: 3
+  storage:
+    size: "8Gi"
+    storageClassName: ""    # 빈 값이면 default StorageClass
+  resources:
+    requests:
+      memory: "512Mi"
+      cpu: "200m"
+    limits:
+      memory: "1Gi"
+      cpu: "500m"
+
+topic:
+  name: "logs"
+  partitions: 3
+  replicas: 3
+  retentionMs: "604800000"  # 7일
+
+kafkaExporter:
+  enabled: true
+  resources:
+    requests:
+      memory: "64Mi"
+      cpu: "100m"
+    limits:
+      memory: "128Mi"
+      cpu: "200m"

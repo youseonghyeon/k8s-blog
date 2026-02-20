@@ -1,0 +1,39 @@
+ELK Stack 배포 완료!
+
+아키텍처:
+  Filebeat (DaemonSet) → Kafka (3 brokers) → Logstash → Elasticsearch (3 nodes) → Kibana
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+상태 확인
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  # Elasticsearch 상태
+  kubectl get elasticsearch -n {{ .Release.Namespace }}
+
+  # Kibana 상태
+  kubectl get kibana -n {{ .Release.Namespace }}
+
+  # Logstash 상태
+  kubectl get logstash -n {{ .Release.Namespace }}
+
+  # Filebeat DaemonSet 상태
+  kubectl get beat -n {{ .Release.Namespace }}
+
+  # Kafka Pod 상태
+  kubectl get pods -n {{ .Release.Namespace }} -l app.kubernetes.io/name=kafka
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Kibana 접속
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  kubectl port-forward svc/{{ include "elk.fullname" . }}-kibana-kb-http 5601 -n {{ .Release.Namespace }}
+
+  # 초기 비밀번호 (elastic 계정)
+  kubectl get secret {{ include "elk.fullname" . }}-es-elastic-user \
+    -n {{ .Release.Namespace }} -o jsonpath='{.data.elastic}' | base64 -d
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Elasticsearch 직접 접근
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  kubectl port-forward svc/{{ include "elk.fullname" . }}-es-http 9200 -n {{ .Release.Namespace }}

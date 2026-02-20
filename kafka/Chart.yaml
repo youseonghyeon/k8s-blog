@@ -1,0 +1,12 @@
+apiVersion: v2
+name: kafka
+description: Strimzi 기반 Kafka 클러스터 (KRaft, 3 brokers)
+type: application
+version: 0.1.0
+appVersion: "3.9.0"
+
+dependencies:
+  - name: strimzi-kafka-operator
+    version: ">=0.40.0"
+    repository: "https://strimzi.io/charts/"
+    condition: strimziOperator.enabled

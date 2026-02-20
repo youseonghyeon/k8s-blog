@@ -1,0 +1,36 @@
+---
+# Grafana datasource 프로비저닝 ConfigMap
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-grafana-datasources
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/name: grafana
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+data:
+  datasources.yaml: |
+    apiVersion: 1
+    datasources:
+      # Thanos Query Frontend — 장기 데이터 포함 통합 뷰 (기본 datasource)
+      - name: Thanos
+        type: prometheus
+        uid: thanos
+        url: http://{{ .Release.Name }}-thanos-query-frontend:10902
+        access: proxy
+        isDefault: true
+        jsonData:
+          timeInterval: "5s"
+          httpMethod: POST
+
+      # Prometheus — 단기 실시간 데이터 직접 조회용
+      - name: Prometheus
+        type: prometheus
+        uid: prometheus
+        url: http://{{ .Release.Name }}-kube-prometheus-stack-prometheus:9090
+        access: proxy
+        isDefault: false
+        jsonData:
+          timeInterval: "5s"
+          httpMethod: POST

@@ -1,0 +1,9 @@
+Kafka (Strimzi) 배포 완료!
+
+  Bootstrap Server: {{ .Values.kafka.name }}-kafka-bootstrap.{{ .Release.Namespace }}.svc.cluster.local:9092
+  Topic: {{ .Values.topic.name }} (partitions: {{ .Values.topic.partitions }}, replicas: {{ .Values.topic.replicas }})
+
+상태 확인:
+  kubectl get kafka -n {{ .Release.Namespace }}
+  kubectl get kafkatopic -n {{ .Release.Namespace }}
+  kubectl get pods -n {{ .Release.Namespace }} -l strimzi.io/cluster={{ .Values.kafka.name }}
