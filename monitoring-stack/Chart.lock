@@ -1,9 +1,15 @@
 dependencies:
 - name: kube-prometheus-stack
   repository: https://prometheus-community.github.io/helm-charts
-  version: 82.1.1
+  version: 82.2.1
 - name: thanos
   repository: https://stevehipwell.github.io/helm-charts/
   version: 1.22.1
-digest: sha256:3495666f142a4801e9eef04ba93cb96a5df6e0063a6941c47b424528173d1794
-generated: "2026-02-20T20:35:42.35125299+09:00"
+- name: loki
+  repository: https://grafana.github.io/helm-charts
+  version: 6.53.0
+- name: fluent-bit
+  repository: https://fluent.github.io/helm-charts
+  version: 0.55.0
+digest: sha256:0b13a678d721aa58bcb31469410c679986e416936527a1c564ceb059aaaa9bcf
+generated: "2026-02-23T20:16:55.244753+09:00"
